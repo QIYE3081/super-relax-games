@@ -7,6 +7,13 @@
   'use strict';
 
   var GAMES = [
+    /* ===== 最新力作 ===== */
+    {
+      id: 'treasure-hunt', title: '九关寻宝',
+      desc: '九张风格迥异的藏宝图，线索隐晦却有逻辑。看懂地图双击下铲，挖出金币；铲子可攒、金币可买工具。第九关九图随机地狱难度，挖中爆一亿金币，还能开宝箱读祝福。',
+      icon: '🗺️', color: '#D4A017', path: 'games/treasure-hunt/index.html',
+      tags: ['解谜寻宝', '隐晦线索', '九关闯关'], order: 0
+    },
     /* ===== 原创力作（最新上线，10 款） ===== */
     {
       id: 'color-awaken', title: '色彩唤醒',
