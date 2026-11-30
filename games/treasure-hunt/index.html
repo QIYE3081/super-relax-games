@@ -29,6 +29,13 @@
 .th-poem{position:absolute;top:6%;left:50%;transform:translateX(-50%);width:82%;text-align:center;font-family:Maobi,serif;color:#3A2A16;font-size:clamp(18px,5vw,26px);line-height:1.55;letter-spacing:2px;text-shadow:0 1px 0 rgba(255,245,215,.6)}
 .th-poem .ln{display:block;white-space:nowrap}
 .th-tclose{position:absolute;bottom:5%;left:50%;transform:translateX(-50%);font-family:Maobi,serif;font-size:clamp(16px,4.5vw,22px);letter-spacing:2px;padding:8px 26px;border:2px solid #6B4A22;border-radius:8px;background:rgba(255,246,222,.72);color:#3A2A16;cursor:pointer;touch-action:manipulation}
+.th-tflip{position:absolute;bottom:5%;right:5%;font-family:Maobi,serif;font-size:clamp(14px,4vw,20px);letter-spacing:1px;padding:8px 16px;border:2px solid #6B4A22;border-radius:8px;background:rgba(255,246,222,.72);color:#3A2A16;cursor:pointer;touch-action:manipulation}
+.th-reveal{display:none}
+.th-reveal.show{display:block}
+.th-treasure.flipped .paper-bg,.th-treasure.flipped .tscenes:not(.th-reveal){transform:scaleX(-1)}
+.th-treasure.flipped .th-poem{display:none}
+.th-reveal-tip{position:absolute;top:8%;left:50%;transform:translateX(-50%);font-family:Maobi,serif;font-size:clamp(15px,4vw,20px);color:#7A2E12;letter-spacing:2px;display:none}
+.th-treasure.flipped .th-reveal-tip{display:block}
 
 /* ===== 挖宝地图层 ===== */
 .th-stage{position:relative;width:100%;aspect-ratio:1/1;border-radius:14px;overflow:hidden;box-shadow:0 8px 26px rgba(34,48,74,.18);background:#C9B48A;touch-action:manipulation;transition:transform .45s}
@@ -106,6 +113,9 @@
     <img class="paper-bg" id="paperBg" alt="">
     <div class="tscenes" id="tScenes"></div>
     <div class="th-poem" id="tPoem"></div>
+    <div class="th-reveal-tip" id="revealTip">—— 真言现 ——</div>
+    <div class="tscenes th-reveal" id="tReveal"></div>
+    <button class="th-tflip th-hidden" id="btnFlipTreasure">翻面</button>
     <button class="th-tclose" id="btnCloseTreasure">收起藏宝图</button>
   </div>
 
@@ -228,32 +238,35 @@ var FINAL_POEMS=[
 // ===== 关卡数据 =====
 var LEVELS=[
  {name:'启程·双木',grid:10,reward:15,bg:'map-forest.webp',treasure:{x:5,y:5},
-  scenes:[{s:'sc-tree.webp',x:26,y:50},{s:'sc-rock.webp',x:74,y:50}]},
+  scenes:[{s:'sc-tree.webp',x:25,y:55},{s:'sc-rock.webp',x:85,y:55},{s:'sc-mark.webp',x:55,y:55,w:9}]},
  {name:'误向北',grid:14,reward:20,bg:'map-sea.webp',treasure:{x:3,y:7},
-  scenes:[{s:'sc-compass.webp',x:50,y:52},{s:'sc-magnet.webp',x:50,y:20},{s:'sc-sunset.webp',x:16,y:52}]},
- {name:'镜中字',grid:15,reward:25,bg:'map-forest.webp',treasure:{x:5,y:10},
-  scenes:[{s:'sc-stele.webp',x:52,y:48}]},
+  scenes:[{s:'sc-compass.webp',x:57,y:50},{s:'sc-magnet.webp',x:57,y:18},{s:'sc-sunset.webp',x:25,y:54,w:19}]},
+ {name:'镜中字',grid:15,reward:25,bg:'map-forest.webp',treasure:{x:5,y:10},flip:true,
+  scenes:[{s:'sc-stele.webp',x:52,y:46,w:22}],
+  reveal:[{s:'sc-mark.webp',x:36.7,y:70,w:20}]},
  {name:'尺度',grid:20,reward:30,bg:'map-coast.webp',treasure:{x:10,y:9},
-  scenes:[{s:'sc-flag.webp',x:50,y:28},{s:'sc-brick.webp',x:24,y:74}]},
+  scenes:[{s:'sc-flag.webp',x:52.5,y:22},{s:'sc-brick.webp',x:52.5,y:47.5,w:20}]},
  {name:'北斗',grid:26,reward:35,bg:'map-sea.webp',treasure:{x:8,y:16},
-  scenes:[{s:'sc-stars.webp',x:44,y:38}]},
+  scenes:[{s:'sc-star.webp',x:32.7,y:63.5,w:16},{s:'sc-star.webp',x:40,y:44,w:9},{s:'sc-star.webp',x:46,y:38,w:8},
+          {s:'sc-star.webp',x:52,y:34,w:8},{s:'sc-star.webp',x:58,y:30,w:8},{s:'sc-star.webp',x:63,y:26,w:8},{s:'sc-star.webp',x:68,y:22,w:8}]},
  {name:'山水·等高线',grid:30,reward:40,bg:'map-forest.webp',treasure:{x:18,y:12},
-  scenes:[{s:'sc-river.webp',x:30,y:70},{s:'sc-mountain.webp',x:60,y:40}]},
+  scenes:[{s:'sc-mountain.webp',x:61.7,y:41.7,w:20},{s:'sc-river.webp',x:32,y:70,w:20}]},
  {name:'日影',grid:34,reward:45,bg:'map-coast.webp',treasure:{x:16,y:14},
-  scenes:[{s:'sc-shadow.webp',x:44,y:44}]},
- {name:'集大成',grid:40,reward:50,bg:'map-coast.webp',treasure:{x:25,y:23},
-  scenes:[{s:'sc-stele.webp',x:34,y:34},{s:'sc-compass.webp',x:68,y:62},{s:'sc-magnet.webp',x:68,y:46},{s:'sc-flag.webp',x:50,y:50}]}
+  scenes:[{s:'sc-shadow.webp',x:30,y:25,w:20},{s:'sc-mark.webp',x:48.5,y:42.6,w:13}]},
+ {name:'集大成',grid:40,reward:50,bg:'map-coast.webp',treasure:{x:25,y:23},flip:true,
+  scenes:[{s:'sc-stele.webp',x:34,y:34,w:14},{s:'sc-compass.webp',x:68,y:62,w:13},{s:'sc-magnet.webp',x:68,y:46,w:13},{s:'sc-flag.webp',x:50,y:50,w:13}],
+  reveal:[{s:'sc-mark.webp',x:63.7,y:58.8,w:16}]}
 ];
 var FINAL_MAPS=[
- {bg:'map-forest.webp',animal:'animal-eagle.webp',treasure:{x:31,y:30},bless:'目光如鹰，智慧与勇气伴你直上高峰。',scenes:[{s:'sc-mountain.webp',x:52,y:50}]},
- {bg:'map-coast.webp',animal:'animal-fox.webp',treasure:{x:30,y:37},bless:'机敏如狐，你总能在迷雾里找到路。',scenes:[{s:'sc-tree.webp',x:40,y:56}]},
- {bg:'map-sea.webp',animal:'animal-owl.webp',treasure:{x:30,y:31},bless:'沉静如鸮，黑暗也遮不住你的洞察。',scenes:[{s:'sc-stars.webp',x:50,y:57}]},
- {bg:'map-coast.webp',animal:'animal-dolphin.webp',treasure:{x:33,y:34},bless:'灵动如海豚，快乐总伴你乘风破浪。',scenes:[{s:'sc-river.webp',x:54,y:47}]},
- {bg:'map-forest.webp',animal:'animal-deer.webp',treasure:{x:29,y:34},bless:'优雅如鹿，前路皆是坦途与鲜花。',scenes:[{s:'sc-tree.webp',x:48,y:43}]},
- {bg:'map-sea.webp',animal:'animal-turtle.webp',treasure:{x:30,y:30},bless:'沉稳如龟，慢一点，也能抵达宝藏。',scenes:[{s:'sc-rock.webp',x:50,y:50}]},
- {bg:'map-forest.webp',animal:'animal-wolf.webp',treasure:{x:34,y:34},bless:'不屈如狼，你的坚持终会回响。',scenes:[{s:'sc-mountain.webp',x:56,y:63}]},
- {bg:'map-coast.webp',animal:'animal-rabbit.webp',treasure:{x:27,y:28},bless:'轻盈如兔，好运总快你一步。',scenes:[{s:'sc-tree.webp',x:44,y:46}]},
- {bg:'map-sea.webp',animal:'animal-dragon.webp',treasure:{x:30,y:30},bless:'磅礴如龙，你终将独占属于自己的辉煌。',scenes:[{s:'sc-mountain.webp',x:60,y:56}]}
+ {bg:'map-forest.webp',animal:'animal-eagle.webp',treasure:{x:31,y:30},bless:'目光如鹰，智慧与勇气伴你直上高峰。',scenes:[{s:'sc-eagle.webp',x:52.5,y:50.8,w:24}]},
+ {bg:'map-coast.webp',animal:'animal-fox.webp',treasure:{x:30,y:37},bless:'机敏如狐，你总能在迷雾里找到路。',scenes:[{s:'sc-fox.webp',x:50.8,y:59.2,w:22},{s:'sc-mark.webp',x:50.8,y:62.5,w:11}]},
+ {bg:'map-sea.webp',animal:'animal-owl.webp',treasure:{x:30,y:31},bless:'沉静如鸮，黑暗也遮不住你的洞察。',scenes:[{s:'sc-owl.webp',x:50.8,y:57.5,w:22},{s:'sc-mark.webp',x:50.8,y:52.5,w:11}]},
+ {bg:'map-coast.webp',animal:'animal-dolphin.webp',treasure:{x:33,y:34},bless:'灵动如海豚，快乐总伴你乘风破浪。',scenes:[{s:'sc-dolphin.webp',x:55.8,y:50.8,w:22},{s:'sc-wave.webp',x:55.8,y:49,w:14},{s:'sc-mark.webp',x:55.8,y:57.5,w:11}]},
+ {bg:'map-forest.webp',animal:'animal-deer.webp',treasure:{x:29,y:34},bless:'优雅如鹿，前路皆是坦途与鲜花。',scenes:[{s:'sc-deer.webp',x:49.2,y:50.8,w:22},{s:'sc-mark.webp',x:49.2,y:57.5,w:11}]},
+ {bg:'map-sea.webp',animal:'animal-turtle.webp',treasure:{x:30,y:30},bless:'沉稳如龟，慢一点，也能抵达宝藏。',scenes:[{s:'sc-turtle.webp',x:50.8,y:50.8,w:24}]},
+ {bg:'map-forest.webp',animal:'animal-wolf.webp',treasure:{x:34,y:34},bless:'不屈如狼，你的坚持终会回响。',scenes:[{s:'sc-wolf.webp',x:57.5,y:64.2,w:22},{s:'sc-mark.webp',x:57.5,y:57.5,w:11}]},
+ {bg:'map-coast.webp',animal:'animal-rabbit.webp',treasure:{x:27,y:28},bless:'轻盈如兔，好运总快你一步。',scenes:[{s:'sc-rabbit.webp',x:45.8,y:44.2,w:22},{s:'sc-mark.webp',x:45.8,y:47.5,w:11}]},
+ {bg:'map-sea.webp',animal:'animal-dragon.webp',treasure:{x:30,y:30},bless:'磅礴如龙，你终将独占属于自己的辉煌。',scenes:[{s:'sc-dragon.webp',x:50.8,y:50.8,w:24}]}
 ];
 
 var S={level:1,coins:0,shovels:3,cur:null,finalMap:null,phase:'start',dug:{},
@@ -287,7 +300,13 @@ function loadLevel(){
   var poem=isFinal?FINAL_POEMS[FINAL_MAPS.indexOf(S.finalMap)]:POEMS[S.level-1];
   $('tPoem').innerHTML=poem.map(l=>'<span class="ln">'+l+'</span>').join('');
   var sc=$('tScenes');sc.innerHTML='';
-  base.scenes.forEach(o=>{var im=document.createElement('img');im.className='tscene';im.src=imgURL(o.s);im.style.left=o.x+'%';im.style.top=o.y+'%';sc.appendChild(im);});
+  base.scenes.forEach(o=>{var im=document.createElement('img');im.className='tscene';im.src=imgURL(o.s);im.style.left=o.x+'%';im.style.top=o.y+'%';if(o.w)im.style.width=o.w+'%';sc.appendChild(im);});
+  // 翻面关：准备"真言"标记（初始隐藏），显示翻面按钮
+  var rv=$('tReveal');rv.innerHTML='';rv.classList.remove('show');
+  (base.reveal||[]).forEach(o=>{var im=document.createElement('img');im.className='tscene';im.src=imgURL(o.s);im.style.left=o.x+'%';im.style.top=o.y+'%';if(o.w)im.style.width=o.w+'%';rv.appendChild(im);});
+  if(base.flip){$('btnFlipTreasure').classList.remove('th-hidden');}
+  else{$('btnFlipTreasure').classList.add('th-hidden');}
+  $('treasureLayer').classList.remove('flipped');
   // 显示藏宝图层，隐藏挖宝图
   $('treasureLayer').classList.remove('th-hidden');
   $('stage').classList.add('th-hidden');
@@ -297,6 +316,13 @@ function loadLevel(){
 }
 function closeTreasure(){$('treasureLayer').classList.add('th-hidden');$('stage').classList.remove('th-hidden');}
 function openTreasure(){$('treasureLayer').classList.remove('th-hidden');}
+$('btnFlipTreasure').onclick=function(){
+  var tl=$('treasureLayer');tl.classList.toggle('flipped');
+  var isFlip=tl.classList.contains('flipped');
+  if(isFlip){$('tReveal').classList.add('show');speak('真言现，宝藏就在这标记之下');}
+  else{$('tReveal').classList.remove('show');}
+  this.textContent=isFlip?'翻回':'翻面';
+};
 $('btnCloseTreasure').onclick=closeTreasure;
 $('btnTreasure').onclick=function(){
   var showing=!$('treasureLayer').classList.contains('th-hidden');
