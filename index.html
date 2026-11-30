@@ -82,6 +82,7 @@
         return 'new';
       }
       function badgeOf(g, cat) {
+        if (g.no1) return '<span class="card-badge hot">NO.1 镇站</span>';
         if (cat === 'orig') return '<span class="card-badge hot">原创</span>';
         if (cat === 'new') return '<span class="card-badge">NEW</span>';
         if (cat === 'hit') return '<span class="card-badge hot">HOT</span>';
@@ -89,7 +90,10 @@
       }
       function render(cat) {
         grid.innerHTML = '';
-        var list = games.filter(function (g) { return cat === 'all' || catOf(g.id) === cat; });
+        var list = games
+          .filter(function (g) { return cat === 'all' || catOf(g.id) === cat; })
+          .slice()
+          .sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
         list.forEach(function (g, i) {
           var cat = catOf(g.id);
           var card = document.createElement('a');
