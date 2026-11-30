@@ -34,19 +34,23 @@
 .th-poemcard .pc-h{font-family:Maobi,serif;font-size:clamp(11px,2.9vw,14px);color:#7A4A1E;letter-spacing:1px;margin-bottom:3px;border-bottom:1px dashed #B8935A;padding-bottom:2px}
 .th-poemcard .pc-l{font-family:Maobi,serif;font-size:clamp(13px,3.2vw,17px);color:#2C1E0C;font-weight:700;line-height:1.5;white-space:nowrap}
 .th-poemcard:active{transform:scale(.97)}
+.th-poemcard.mini{max-width:none;width:clamp(34px,9vw,46px);height:clamp(30px,8vw,40px);padding:2px;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.th-poemcard.mini .pc-h{display:none}
+.th-poemcard.mini .pc-l{display:none}
+.th-poemcard.mini .mini-ico{font-size:clamp(18px,5vw,24px)}
+.mini-ico{display:none}
 .pc-flip{margin-top:5px;font-family:Maobi,serif;font-size:clamp(12px,3vw,15px);color:#8A2E12;background:rgba(255,240,210,.9);border:1.5px solid #A0522D;border-radius:6px;padding:3px 8px;cursor:pointer;touch-action:manipulation}
 
 /* 坐标跟随标签 */
-.th-coord{position:absolute;z-index:12;pointer-events:none;background:rgba(24,32,50,.82);color:#FFD166;font:700 clamp(12px,3vw,15px)/1.2 monospace;padding:3px 8px;border-radius:6px;transform:translate(-50%,-140%);display:none;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.th-coord{position:absolute;z-index:12;pointer-events:none;background:rgba(24,32,50,.82);color:#FFD166;font:700 clamp(12px,3vw,15px)/1.2 monospace;padding:3px 8px;border-radius:6px;transform:translate(-50%,-230%);display:none;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 .th-coord.show{display:block}
 
 .th-hole{position:absolute;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 40% 35%,#6B5330,#2E2110);border:1px solid #8A6B3A;box-shadow:inset 0 1px 3px rgba(0,0,0,.7);pointer-events:none}
 
 /* 寻宝者8帧精灵：弯腰挖土 */
-.th-digger{position:absolute;width:38%;aspect-ratio:1/1;transform:translate(-50%,-80%);pointer-events:none;z-index:6;filter:drop-shadow(0 4px 5px rgba(0,0,0,.45));background-repeat:no-repeat;background-size:800% 100%;background-position:0% 0}
-.th-digger.swing{animation:dig 1.6s steps(8,end) 1}
-@keyframes dig{from{background-position:0% 0}to{background-position:100% 0}}
-.th-dust{position:absolute;width:7%;height:7%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(168,138,92,.85),transparent 70%);pointer-events:none;z-index:5;animation:puff 1.35s ease-out forwards}
+.th-digger{position:absolute;width:22%;aspect-ratio:1/1;transform:translate(-50%,-80%);pointer-events:none;z-index:6;filter:drop-shadow(0 4px 5px rgba(0,0,0,.45));background-repeat:no-repeat;background-size:800% 100%;background-position:0% 0}
+.th-digger.swing{}
+.th-dust{position:absolute;width:7%;height:7%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(168,138,92,.85),transparent 70%);pointer-events:none;z-index:5;animation:puff 2.0s ease-out forwards}
 @keyframes puff{0%{transform:translate(-50%,-50%) scale(.2);opacity:0}20%{opacity:.95}100%{transform:translate(calc(-50% + var(--dx,0px)),-160%) scale(2.2);opacity:0}}
 
 /* 金币堆：双击一次捡完 */
@@ -125,6 +129,7 @@
     <div id="scenes"></div>
     <div id="holes"></div>
     <div class="th-poemcard" id="poemCard">
+      <span class="mini-ico">📜</span>
       <div class="pc-h">📜 藏宝诗（点击放大）</div>
       <div id="pcLines"></div>
       <button class="pc-flip th-hidden" id="btnFlipMark">翻面看真言</button>
@@ -231,25 +236,35 @@ var $ = id=>document.getElementById(id);
 // ===== 打油诗：前两句写景，后两句藏准确坐标（方位/步数意象）=====
 // 坐标推理说明：景物锚点在图上，后两句用"方位+步数"给出偏移，
 // 玩家理解方位（东=列+、南=行+、西=列-、北=行-）后数格，并用坐标显示验证。
-// 推理规则：以诗中景物为锚点，东=列+、西=列-、南=行+、北=行-，数格定位；
-// 找到该景物后按方位步数推得格子，移动看坐标显示验证。
+// 后两句藏"显示坐标"（列,行，均从1起）；每关换一种谜法，破译提示在放大面板给出。
 var POEMS=[
- // 锚点=东边那棵树(格1,1)：南三行、东两步 → (3,4)
- ["西一棵树东一石，","隔水相望各东西。","切记莫找树与石，","树南三行东二觅。"],
- // 锚点=罗盘(格9,5)：西四列、南二行 → (5,7)
- ["罗盘本爱向北走，","北边磁石把它勾。","针尖乱转不足信，","盘西四格南二求。"],
- // 锚点=石碑(格7,5)：西三列、南二行 → (4,7)（翻面看朱砂辅助）
- ["石碑刻字反着瞧，","正面读来没味道。","若把地图翻个面，","碑西三格南二遭。"],
- // 锚点=旗杆(格4,5)：南五行、东四列 → (8,10)，砖(格8,6)为佐证
- ["旗杆独立在荒丘，","旁有石砖横着留。","砖是尺来杆是标，","杆南五格东四敲。"],
- // 锚点=勺口双星(格10,9)-(11,8)：连线朝西南延长 → (6,12)
- ["北斗七星挂夜空，","勺口双星亮晶晶。","沿着勺口反向望，","西南尽头金银拎。"],
- // 锚点=第二湾的山(格12,8)：山即宝藏
- ["一条溪水绕山流，","一湾两湾弯不够。","第二湾里藏高地，","山尖等高密处求。"],
- // 锚点=石柱(格8,4)，影子尖端(格14,11)
- ["石柱一根立野坡，","正午日头晒山河。","影子斜斜长又长，","尖端底下金银藏。"],
- // 锚点=反字碑(格15,10)：西六列、南六行 → (9,16)（翻面读真言）
- ["反字碑前罗盘歪，","磁石一旁使坏来。","碑文翻读认方向，","碑西六格南六行。"]
+ // (4,5)：列4=「三顾茅庐」后再得一顾；行5=五行之数
+ ["西一棵树东一石，","隔水相望各东西。","三顾茅庐再一顾，","五行相生数到头。"],
+ // (6,8)：八卦序 坎六、坤八
+ ["罗盘本爱向北走，","北边磁石把它勾。","坎水位第六宫数，","坤地第八是行筹。"],
+ // (5,8)：五=洛书中央，八=八阵之数
+ ["石碑刻字反着瞧，","正面读来没味道。","洛书中央立皇极，","八阵流转定乾坤。"],
+ // (9,11)：九=阳数之极，十一=地支戌
+ ["旗杆独立在荒丘，","旁有石砖横着留。","阳数至极是为九，","地支排到戌字收。"],
+ // (7,13)：七=北斗七星，十三=十三经
+ ["北斗七星挂夜空，","勺口双星亮晶晶。","七星高照列第七，","十三经典藏行数。"],
+ // (13,9)：十三=十三棍僧，九=九死一生
+ ["一条溪水绕山流，","一湾两湾弯不够。","十三棍僧救唐主，","九死一生见真金。"],
+ // (15,12)：十五=十五明月，十二=地支轮回
+ ["石柱一根立野坡，","正午日头晒山河。","月到十五团圆夜，","地支十二转一周。"],
+ // (10,17)：十=十全十美，十七=十七史
+ ["反字碑前罗盘歪，","磁石一旁使坏来。","十全十美数之满，","十七史册载功名。"]
+];
+// 破译提示：告诉玩家本关谜法，需自己推理数字
+var HINTS=[
+ "三顾茅庐共三次，再添一顾是第四；五行金木水火土共五。上句藏列，下句藏行。",
+ "八卦序：乾一、兑二、离三、震四、巽五、坎六、艮七、坤八。坎为六是列，坤为八是行。",
+ "洛书口诀『五居中央』，五为列；八阵图共八阵，八为行。",
+ "九为阳数之极，是列；十二地支子丑寅卯辰巳午未申酉戌亥，戌排第十一，是行。",
+ "北斗七星，七是列；儒家十三经，十三是行。",
+ "十三棍僧救唐王，十三是列；九死一生，九是行。",
+ "月到十五月圆，十五是列；地支一轮十二，十二是行。",
+ "十全十美，十是列；十七史，十七是行。翻面读真言更准。"
 ];
 var FINAL_POEMS=[
  ["群山之巅鹰做巢，","最高峰顶金光绕。","左寻右找莫心急，","山尖正中藏元宝。"],
@@ -322,26 +337,45 @@ function sfxWin(){[523,659,784,1047,1319].forEach((f,i)=>tone(f,.4,'triangle',.1
 function sfxHit(){tone(392,.15,'square',.12);tone(523,.3,'triangle',.2,.1);}
 function sfxFail(){tone(200,.3,'sawtooth',.12);tone(140,.4,'sawtooth',.1,.12);}
 
-// 欢快神秘寻宝BGM：小调五声 + 跳跃节奏 + 低音衬底 + 三角铁点缀
+// 和弦编曲BGM：Am-F-C-G 进行，三和弦同时铺底 + 琶音 + 旋律，饱满不单调
 var BGM={on:true,timer:null,step:0};
-// 音级（半音，基于A小调五声：A C D E G），跨两个八度，旋律有起伏
-var MELODY=[0,3,5,7,10,7,5,3, 0,5,7,12,10,7,5,3, 0,3,7,10,12,10,7,5, 3,5,7,5,3,0,3,5];
-var BASS=[0,0,-5,-5,-3,-3,-7,-7];
+// 和弦进行（根音半音，相对A）：Am(9=A) F(5=F) C(0=C) G(7=G)，每和弦8拍
+var CHORDS=[
+  {root:9, notes:[0,3,7]},   // Am: A C E
+  {root:5, notes:[0,4,7]},   // F:  F A C
+  {root:0, notes:[0,4,7]},   // C:  C E G
+  {root:7, notes:[0,4,7]}    // G:  G B D
+];
+var ARP=[0,1,2,1,0,2,1,2];  // 琶音音级索引
+function playChord(ch,t,gain){
+  ch.notes.forEach(function(semi){
+    var f=220*Math.pow(2,(ch.root+semi-12)/12);
+    var o=ac().createOscillator(),g=ac().createGain();
+    o.type='triangle';o.frequency.value=f;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(gain,t+.05);g.gain.exponentialRampToValueAtTime(.0001,t+1.15);
+    o.connect(g);g.connect(ac().destination);o.start(t);o.stop(t+1.2);
+  });
+}
 function bgmNote(){
-  if(!BGM.on)return;
-  var c=ac();if(!c)return;var base=220,t=c.currentTime,k=BGM.step;
-  // 主旋律：跳跃的八分音符
-  var semi=MELODY[k%MELODY.length],f=base*Math.pow(2,semi/12);
-  var o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.value=f;
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.05,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.30);
-  o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.32);
-  // 低音衬底每两拍
-  if(k%2===0){var bs=BASS[(k/2)%BASS.length],bf=base/2*Math.pow(2,bs/12),o2=c.createOscillator(),g2=c.createGain();o2.type='sine';o2.frequency.value=bf;g2.gain.setValueAtTime(0,t);g2.gain.linearRampToValueAtTime(.055,t+.03);g2.gain.exponentialRampToValueAtTime(.0001,t+.42);o2.connect(g2);g2.connect(c.destination);o2.start(t);o2.stop(t+.44);}
-  // 高音点缀（铃声）每4拍
-  if(k%4===2){var hf=base*4*Math.pow(2,MELODY[(k+5)%MELODY.length]/12),o3=c.createOscillator(),g3=c.createGain();o3.type='sine';o3.frequency.value=hf;g3.gain.setValueAtTime(0,t);g3.gain.linearRampToValueAtTime(.022,t+.01);g3.gain.exponentialRampToValueAtTime(.0001,t+.22);o3.connect(g3);g3.connect(c.destination);o3.start(t);o3.stop(t+.24);}
+  if(!BGM.on)return;var c=ac();if(!c)return;
+  var t=c.currentTime,k=BGM.step,ch=CHORDS[Math.floor(k/8)%CHORDS.length],beat=k%8;
+  // 每和弦起始铺一次三和弦
+  if(beat===0)playChord(ch,t,.028);
+  // 琶音：每拍一个和弦音
+  var an=ch.notes[ARP[beat]],af=220*Math.pow(2,(ch.root+an)/12);
+  var ao=c.createOscillator(),ag=c.createGain();ao.type='sine';ao.frequency.value=af;
+  ag.gain.setValueAtTime(0,t);ag.gain.linearRampToValueAtTime(.035,t+.015);ag.gain.exponentialRampToValueAtTime(.0001,t+.26);
+  ao.connect(ag);ag.connect(c.destination);ao.start(t);ao.stop(t+.28);
+  // 主旋律（五声）
+  var MEL=[0,3,7,10,7,5,3,0],semi=MEL[beat],mf=440*Math.pow(2,semi/12);
+  var mo=c.createOscillator(),mg=c.createGain();mo.type='triangle';mo.frequency.value=mf;
+  mg.gain.setValueAtTime(0,t);mg.gain.linearRampToValueAtTime(.03,t+.02);mg.gain.exponentialRampToValueAtTime(.0001,t+.30);
+  mo.connect(mg);mg.connect(c.destination);mo.start(t);mo.stop(t+.32);
+  // 低音根
+  if(beat===0||beat===4){var bf=110*Math.pow(2,ch.root/12),bo=c.createOscillator(),bg=c.createGain();bo.type='sine';bo.frequency.value=bf;bg.gain.setValueAtTime(0,t);bg.gain.linearRampToValueAtTime(.05,t+.04);bg.gain.exponentialRampToValueAtTime(.0001,t+.55);bo.connect(bg);bg.connect(c.destination);bo.start(t);bo.stop(t+.58);}
   BGM.step++;
 }
-function bgmStart(){if(BGM.timer)return;BGM.step=0;bgmNote();BGM.timer=setInterval(bgmNote,300);}
+function bgmStart(){if(BGM.timer)return;BGM.step=0;bgmNote();BGM.timer=setInterval(bgmNote,380);}
 function bgmStop(){if(BGM.timer){clearInterval(BGM.timer);BGM.timer=null;}}
 function toggleMusic(){BGM.on=!BGM.on;if(BGM.on)bgmStart();else bgmStop();$('btnMusic').textContent=BGM.on?'♪ 音乐开':'♪ 音乐关';}
 function speak(t){if(!S.voice||!('speechSynthesis'in window))return;try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang='zh-CN';u.rate=.95;speechSynthesis.speak(u);}catch(e){}}
@@ -365,6 +399,7 @@ function loadLevel(){
   // 诗句（卡片+放大面板）
   var poem=isFinal?FINAL_POEMS[FINAL_MAPS.indexOf(S.finalMap)]:POEMS[S.level-1];
   window._poem=poem;
+  $('poemCard').classList.remove('mini');
   $('pcLines').innerHTML=poem.map(l=>'<div class="pc-l">'+l+'</div>').join('');
   $('poemTitle').textContent='第'+S.level+'关 · '+base.name;
   $('poemBig').innerHTML=poem.map(l=>'<span class="ln">'+l+'</span>').join('');
@@ -381,11 +416,7 @@ function renderScenes(){
     window._reveal.forEach(o=>{var im=document.createElement('img');im.className='tscene mark reveal-mark';im.src=imgURL(o.s);im.style.left=o.x+'%';im.style.top=o.y+'%';if(o.w)im.style.width=o.w+'%';sc.appendChild(im);});
   }
 }
-function drawLines(){
-  var svg=$('lines');var g=S.cur.grid;var s='';
-  for(var i=1;i<g;i++){var p=(i/g*100).toFixed(2);s+='<line x1="'+p+'" y1="0" x2="'+p+'" y2="100" stroke="rgba(90,66,36,.10)" stroke-width="0.12"/>';s+='<line x1="0" y1="'+p+'" x2="100" y2="'+p+'" stroke="rgba(90,66,36,.10)" stroke-width="0.12"/>';}
-  svg.innerHTML=s;
-}
+function drawLines(){$('lines').innerHTML='';}
 function renderHoles(){
   var box=$('holes');box.innerHTML='';var cell=100/S.cur.grid;var sz=Math.max(1.6,cell*0.7);
   for(var key in S.dug){var p=key.split(','),gx=+p[0],gy=+p[1];var d=document.createElement('div');d.className='th-hole';d.style.left=px(gx)+'%';d.style.top=px(gy)+'%';d.style.width=sz+'%';d.style.height=sz+'%';box.appendChild(d);}
@@ -424,12 +455,22 @@ function digAt(cx,cy){
   var dg=document.createElement('div');dg.className='th-digger swing';
   dg.style.left=(fx*100)+'%';dg.style.top=(fy*100)+'%';
   dg.style.backgroundImage='url('+imgURL('digger-sprite.webp')+')';
+  dg.style.backgroundPosition='0% 0';
   slot.appendChild(dg);
+  // JS逐帧播放8帧，每帧300ms，确保每个玩家都看清完整挖土动作
+  (function(el){
+    var f=0,total=8;
+    var iv=setInterval(function(){
+      f++;
+      if(f>=total){clearInterval(iv);return;}
+      el.style.backgroundPosition=(f/(total-1)*100)+'% 0';
+    },300);
+  })(dg);
   // 8团泥土，向四周飞扬
   for(var i=0;i<8;i++){
     var dust=document.createElement('div');dust.className='th-dust';
     dust.style.left=(fx*100)+'%';dust.style.top=(fy*100)+'%';
-    dust.style.animationDelay=(0.5+i*0.045)+'s';
+    dust.style.animationDelay=(0.7+i*0.08)+'s';
     var ang=(i/8)*Math.PI*2,dx=Math.round(Math.cos(ang)*40),dy=Math.round(Math.sin(ang)*22);
     dust.style.setProperty('--dx',dx+'px');dust.style.setProperty('--dy',dy+'px');
     slot.appendChild(dust);
@@ -448,7 +489,7 @@ function digAt(cx,cy){
       toast(dist<=2?'就在附近！':(dist<=5?'差得还不算远':'方向似乎不对'));
       if(S.shovels<=0&&S.coins<500)setTimeout(lose,600);
     }
-  },1600);
+  },2400);
 }
 stage.addEventListener('dblclick',e=>digAt(e.clientX,e.clientY));
 stage.addEventListener('pointerup',e=>{
@@ -500,13 +541,18 @@ function levelWin(){
 function nextLevel(){hide($('ovGain'));S.level++;S.shovels+=2;loadLevel();}
 
 // ===== 看诗 =====
-function openPoem(){show($('ovPoem'));speak(window._poem?window._poem.join(''):'');}
+function openPoem(){var h=HINTS[S.level-1]||'';$('poemHint').innerHTML='<b style="color:#8A2E12">破译提示：</b>'+h+'<br>解出两数，移动查看坐标验证。';show($('ovPoem'));speak(window._poem?window._poem.join(''):'');}
 $('btnPoem').onclick=function(){
   // 商店"重看诗"免费入口直接看；普通按钮也可看（避免卡关）
   openPoem();
 };
-$('btnPoemClose').onclick=()=>hide($('ovPoem'));
-$('poemCard').onclick=function(e){if(e.target.id==='btnFlipMark')return;openPoem();};
+$('poemCard').onclick=function(e){
+  if(e.target.id==='btnFlipMark')return;
+  if(this.classList.contains('mini')){this.classList.remove('mini');return;}
+  openPoem();
+};
+// 放大面板"收起"按钮：关闭面板并把卡片缩成mini图标
+$('btnPoemClose').onclick=function(){hide($('ovPoem'));$('poemCard').classList.add('mini');};
 $('btnFlipMark').onclick=function(e){e.stopPropagation();S.flipped=!S.flipped;renderScenes();this.textContent=S.flipped?'收起真言':'翻面看真言';speak(S.flipped?'真言现，朱砂圈所指即是宝藏':'真言已收起');};
 
 // ===== 商店 =====
